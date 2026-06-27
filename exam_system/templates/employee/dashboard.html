@@ -1,0 +1,180 @@
+{% extends 'sitemaster.html' %}
+
+{% block title %}
+  Employee Dashboard - Online Examination System
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row">
+    <div class="col-12">
+      <h1 class="h3 mb-4">
+        <i class="fas fa-tachometer-alt me-2"></i>
+        Welcome, {{ user.get_full_name|default:user.username }}!
+      </h1>
+    </div>
+  </div>
+
+  <!-- Available Exams -->
+  {% if available_subjects %}
+  <div class="row mb-5">
+    <div class="col-12">
+      <h4 class="mb-3">
+        <i class="fas fa-play-circle me-2"></i>
+        Available Exams
+      </h4>
+    </div>
+    {% for subject in available_subjects %}
+    <div class="col-md-6 col-lg-4 mb-4">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+          <h5 class="card-title">
+            <i class="fas fa-code text-primary me-2"></i>
+            {{ subject.name }}
+          </h5>
+          <p class="card-text">
+            {{ subject.description|default:"Test your knowledge in this technology." }}
+          </p>
+
+          <ul class="list-unstyled small text-muted mb-3">
+            <li><i class="fas fa-clock me-2"></i>Duration: {{ subject.duration_minutes }} minutes</li>
+            <li><i class="fas fa-question-circle me-2"></i>Questions: {{ subject.total_questions }}</li>
+            <li><i class="fas fa-trophy me-2"></i>Total Marks: {{ subject.passing_marks }}</li>
+          </ul>
+
+          <a href="{% url 'exam:select_exam' subject.id %}" class="btn btn-primary w-100">
+            <i class="fas fa-play me-1"></i>Start Exam
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Exam History -->
+  <div class="row">
+    <div class="col-12">
+      <h4 class="mb-3">
+        <i class="fas fa-history me-2"></i>
+        Your Exam History
+      </h4>
+    </div>
+    <div class="col-12">
+      <div class="card shadow">
+        <div class="card-body">
+          {% if exam_sessions %}
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="table-dark">
+                <tr>
+                  <th>Subject</th>
+                  <th>Date Taken</th>
+                  <th>Status</th>
+                  <th>Score</th>
+                  <th>Percentage</th>
+                  <th>Result</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for session in exam_sessions %}
+                <tr>
+                  <td><span class="badge bg-info">{{ session.subject.name }}</span></td>
+                  <td>
+                    {% if session.is_completed %}
+                      {{ session.end_time|date:"M d, Y H:i" }}
+                    {% else %}
+                      {{ session.start_time|date:"M d, Y H:i" }}
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if session.is_completed %}
+                      <span class="badge bg-success"><i class="fas fa-check me-1"></i>Completed</span>
+                    {% else %}
+                      <span class="badge bg-warning"><i class="fas fa-clock me-1"></i>In Progress</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if session.is_completed %}
+                      {{ session.obtained_marks }}/{{ session.total_marks }}
+                    {% else %}-{% endif %}
+                  </td>
+                  <td>
+                    {% if session.is_completed %}
+                      <div class="progress" style="height: 20px;">
+                        <div class="progress-bar {% if session.percentage >= session.subject.passing_marks %}bg-success{% else %}bg-danger{% endif %}"
+                          role="progressbar"
+                          style="width: {{ session.percentage }}%;">
+                          {{ session.percentage|floatformat:1 }}%
+                        </div>
+                      </div>
+                    {% else %}-{% endif %}
+                  </td>
+                  <td>
+                    {% if session.is_completed %}
+                      {% if session.percentage >= session.subject.passing_marks %}
+                        <span class="badge bg-success"><i class="fas fa-trophy me-1"></i>Passed</span>
+                      {% else %}
+                        <span class="badge bg-danger"><i class="fas fa-times me-1"></i>Failed</span>
+                      {% endif %}
+                    {% else %}
+                      <span class="badge bg-secondary">Pending</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if session.is_completed %}
+                      <a href="{% url 'exam:view_result' session.id %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-eye me-1"></i>View Details
+                      </a>
+                    {% else %}
+                      <a href="{% url 'exam:take_exam' session.id %}" class="btn btn-sm btn-warning">
+                        <i class="fas fa-play me-1"></i>Continue
+                      </a>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <i class="fas fa-clipboard-list fa-5x text-muted mb-4"></i>
+            <h5>No Exam History</h5>
+            <p class="text-muted">
+              You haven't taken any exams yet. Start with an available exam above.
+            </p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .card {
+    transition: transform 0.2s ease-in-out;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+  }
+
+  .progress {
+    position: relative;
+  }
+
+  .progress-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 0.8rem;
+  }
+</style>
+{% endblock %}

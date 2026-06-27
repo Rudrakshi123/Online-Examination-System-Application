@@ -1,0 +1,125 @@
+{% extends 'sitemaster.html' %}
+
+{% block title %}Admin Dashboard - Online Examination System{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-3">
+        <div class="col">
+            <h1 class="h3"><i class="fas fa-tachometer-alt me-2"></i>Administrator Dashboard</h1>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-4 mb-4">
+        {% for label, icon, count, color in stats %}
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-left-{{ color }} shadow h-100 py-2" style="border-left-width: 0.25rem;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-xs fw-bold text-uppercase text-{{ color }} mb-1">{{ label }}</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ count }}</div>
+                        </div>
+                        <div><i class="fas fa-{{ icon }} fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col">
+        <h4 class="mb-3">Quick Actions</h4>
+    </div>
+    <!-- Row for horizontal layout -->
+    <div class="row w-100">
+        {% for url_name, icon, title, desc, color in quick_actions %}
+        <div class="col-md-4 mb-3">
+            <a href="{% url url_name %}" class="card h-100 text-decoration-none shadow-sm border-0">
+                <div class="card-body text-center">
+                    <i class="fas fa-{{ icon }} fa-3x text-{{ color }} mb-3"></i>
+                    <h5 class="card-title">{{ title }}</h5>
+                    <p class="card-text text-muted">{{ desc }}</p>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+
+    <!-- Recent Exams -->
+    {% if recent_exams %}
+    <div class="row">
+        <div class="col">
+            <div class="card shadow">
+                <div class="card-header bg-white">
+                    <h6 class="m-0 fw-bold text-primary">Recent Exam Sessions</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Subject</th>
+                                    <th>Date</th>
+                                    <th>Score</th>
+                                    <th>Percentage</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for exam in recent_exams %}
+                                <tr>
+                                    <td>
+                                        {% if exam.employee.get_full_name %}
+                                            {{ exam.employee.get_full_name }}
+                                        {% else %}
+                                            {{ exam.employee.username }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ exam.subject.name }}</td>
+                                    <td>{{ exam.end_time|date:"M d, Y H:i" }}</td>
+                                    <td>{{ exam.obtained_marks }}/{{ exam.total_marks }}</td>
+                                    <td>
+                                        <span class="badge {% if exam.percentage >= exam.subject.passing_marks %}bg-success{% else %}bg-danger{% endif %}">
+                                            {{ exam.percentage|floatformat:1 }}%
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if exam.percentage >= exam.subject.passing_marks %}
+                                        <span class="badge bg-success">Passed</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .border-left-primary { border-left: .25rem solid #4e73df !important; }
+    .border-left-success { border-left: .25rem solid #1cc88a !important; }
+    .border-left-info    { border-left: .25rem solid #36b9cc !important; }
+    .border-left-warning { border-left: .25rem solid #f6c23e !important; }
+
+    .card:hover {
+        transform: translateY(-2px);
+        transition: all 0.2s ease-in-out;
+    }
+</style>
+{% endblock %}

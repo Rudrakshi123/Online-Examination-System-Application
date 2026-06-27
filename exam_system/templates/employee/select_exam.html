@@ -1,0 +1,87 @@
+{% extends 'sitemaster.html' %}
+{% load static %}
+
+{% block title %}
+  Start Exam - {{ subject.name }} | Online Examination System
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0"><i class="fas fa-file-alt me-2"></i>Ready to Begin {{ subject.name }} Exam?</h4>
+        </div>
+        <div class="card-body">
+          <p class="lead">{{ subject.description|default:"Get ready to assess your skills!" }}</p>
+          
+          <ul class="list-group list-group-flush mb-4">
+            <li class="list-group-item">
+              <strong>Duration:</strong> {{ subject.duration_minutes }} minutes
+            </li>
+            <li class="list-group-item">
+              <strong>Total Questions:</strong> {{ subject.total_questions }}
+            </li>
+            <li class="list-group-item">
+              <strong>Total Marks:</strong> {{ subject.passing_marks }}
+            </li>
+          </ul>
+
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            Once you start, the timer will begin. Make sure you are ready.
+          </div>
+          <form method="POST" action="{% url 'exam:select_exam' subject.id %}" id="start-exam-form-{{ subject.id }}">
+            {% csrf_token %}
+            <button type="button" class="btn btn-primary w-100" onclick="enterFullscreenThenSubmit({{ subject.id }})">
+                <i class="fas fa-play me-2"></i>Start Exam
+            </button>
+          </form>
+        <div class="mt-3 text-center">
+          <a href="{% url 'exam:employee_dashboard' %}" class="text-muted">
+            <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // Function to enter fullscreen and submit the form
+
+  function enterFullscreenThenSubmit(subjectId) {
+    const userConfirmed = confirm(
+      "⚠️ Exam will begin in fullscreen mode.\n\n- Do not switch tabs or exit fullscreen.\n- Timer will auto-submit your exam.\n\nDo you want to continue?"
+    );
+
+    if (!userConfirmed) return;
+
+    const form = document.getElementById(`start-exam-form-${subjectId}`);
+    const elem = document.documentElement;
+
+    if (elem.requestFullscreen) {
+      // Trigger fullscreen within user gesture and then submit form
+      elem.requestFullscreen()
+        .then(() => {
+          // Wait a short moment to ensure fullscreen is entered before submitting
+          setTimeout(() => {
+            form.submit();
+          }, 200); // Adjust delay if needed
+        })
+        .catch((err) => {
+          alert("❌ Fullscreen permission was denied. Please allow fullscreen access in your browser settings.");
+          console.error("Fullscreen Error:", err);
+        });
+    } 
+    else {
+      alert("❌ Your browser doesn't support fullscreen mode.");
+    }
+  }
+</script>
+{% endblock %}
+
+

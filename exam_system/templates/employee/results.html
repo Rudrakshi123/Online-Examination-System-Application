@@ -1,0 +1,144 @@
+{% extends 'sitemaster.html' %}
+{% load static %}
+{% load exam_extras %}
+
+
+{% block title %}Exam Results - {{ exam_session.subject.name }} - Online Examination System{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Result Overview -->
+  <div class="card {% if passed %}border-success{% else %}border-danger{% endif %} mb-4">
+    <div class="card-header {% if passed %}bg-success{% else %}bg-danger{% endif %} text-white">
+      <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+          <h4><i class="fas {% if passed %}fa-trophy{% else %}fa-times{% endif %} me-2"></i>{{ exam_session.subject.name }} Results</h4>
+          <p class="mb-0">Completed on {{ exam_session.end_time|date:"F d, Y \\a\\t H:i" }}</p>
+        </div>
+        <h3 class="mb-0">
+          {% if passed %}
+            <i class="fas fa-check-circle me-2"></i>Passed
+          {% else %}
+            <i class="fas fa-times-circle me-2"></i>Failed
+          {% endif %}
+        </h3>
+      </div>
+    </div>
+    <div class="card-body row text-center">
+      <div class="col-md-3"><h2>{{ exam_session.obtained_marks }}</h2><p>Score</p></div>
+      <div class="col-md-3">
+        <h2 class="{% if passed %}text-success{% else %}text-danger{% endif %}">
+          {{ exam_session.percentage|default:0|floatformat:1 }}%
+        </h2>
+        <p>Percentage</p>
+      </div>
+      <div class="col-md-3"><h2>{{ answers|length }}</h2><p>Attempted</p></div>
+      <div class="col-md-3"><h2>{{ exam_session.obtained_marks }}</h2><p>Correct</p></div>
+    </div>
+  </div>
+
+  <!-- Performance Chart -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h5><i class="fas fa-chart-bar me-2"></i>Performance Breakdown</h5>
+    </div>
+    <div class="card-body row">
+      <div class="col-md-6">
+        <canvas id="scoreChart" width="400" height="400"></canvas>
+      </div>
+      <div class="col-md-6">
+        <p><strong>Obtained Marks:</strong> {{ exam_session.obtained_marks }}</p>
+        {% comment %} <p><strong>Incorrect Answers:</strong> {{ exam_session.total_marks|add:-exam_session.obtained_marks }}</p> {% endcomment %}
+        <p><strong>Incorrect Answers:</strong> {{ incorrect_answers }}</p>
+
+
+        <p><strong>Time Taken:</strong> {{ exam_session.end_time|timesince:exam_session.start_time }} / {{ exam_session.subject.duration_minutes }} min</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Answer Review -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h5><i class="fas fa-eye me-2"></i>Answer Review</h5>
+    </div>
+    <div class="card-body">
+      {% for answer in answers %}
+      <div class="mb-4 p-3 border-start border-3 {% if answer.is_correct %}border-success{% else %}border-danger{% endif %}">
+        <h6>
+          Question {{ forloop.counter }}
+          <span class="badge {% if answer.is_correct %}bg-success{% else %}bg-danger{% endif %} ms-2">
+            {% if answer.is_correct %}Correct{% else %}Incorrect{% endif %}
+          </span>
+        </h6>
+        <p>{{ answer.question.question_text }}</p>
+        <ul class="list-unstyled">
+          {% for opt_num in "1234" %}
+          <li class="p-2 mb-2 rounded
+              {% if answer.selected_answer == opt_num and answer.is_correct %} bg-success text-white
+              {% elif answer.selected_answer == opt_num and not answer.is_correct %} bg-danger text-white
+              {% elif answer.question.correct_answer == opt_num %} bg-info text-white
+              {% endif %}">
+            <strong>{{ "ABCD"|slice:opt_num|last }}.</strong> {{ answer.question|get_option:opt_num }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="text-center mt-4">
+    <a href="{% url 'exam:employee_dashboard' %}" class="btn btn-primary me-2">
+      <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+    </a>
+    <button class="btn btn-outline-secondary" onclick="window.print()">
+      <i class="fas fa-print me-1"></i>Print Results
+    </button>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+  <style>
+    .result-metric, .stat-item, .question-review, .option-item {
+      font-size: 0.95rem;
+    }
+    @media print {
+      .btn, .card-header {
+        display: none !important;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const ctx = document.getElementById('scoreChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+      labels: ['Correct', 'Incorrect'],
+        datasets: [{
+          data: [
+            {{ exam_session.obtained_marks|default:0 }},
+            {{ incorrect_marks|default:0 }}
+          ],
+          backgroundColor: ['#28a745', '#dc3545'],
+          borderWidth: 2
+        }]
+
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom' }
+        }
+      }
+    });
+  </script>
+{% endblock %}
